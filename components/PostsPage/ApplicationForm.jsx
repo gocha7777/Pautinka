@@ -29,26 +29,37 @@ const ApplicationForm = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-
         setIsSubmitting(true);
+
         try {
             await ProfileService.sendApplication({
                 projectId,
                 vacancyId,
                 telegramId: (TELEGRAM_ID || localStorage.getItem('telegramId')).toString(),
-
                 coverLetter,
             });
 
             alert('Заявка отправлена!');
             navigate(-1);
         } catch (err) {
-            alert('Ошибка при отправке заявки');
+            const serverMessage = err.response?.data;
+
+            if (
+                err.response?.status === 400 &&
+                typeof serverMessage === 'string' &&
+                serverMessage.includes('Нельзя откликаться на свой проект')
+            ) {
+                alert('Вы не можете откликнуться на свой проект!');
+            } else {
+                alert('Ошибка при отправке заявки');
+            }
+
             console.error(err);
         } finally {
             setIsSubmitting(false);
         }
     };
+
 
     return (
         <div className="spectacle-page">

@@ -1,18 +1,31 @@
-import React from 'react';
-import { FaPen, FaExclamationCircle } from 'react-icons/fa';
+import React, { useState } from 'react';
+import { FaExclamationCircle } from 'react-icons/fa';
 
-const TagsList = ({ tags = [], isEditing, onAddTag }) => {
+const TagsList = ({ tags = [], isPublic = false, onAddTag }) => {
+    const [showAllTags, setShowAllTags] = useState(false);
+
+    const visibleTags = showAllTags ? tags : tags.slice(0, 6);
+
+    const handleToggleTags = () => {
+        setShowAllTags(!showAllTags);
+    };
+
     return (
         <div className="tags-list tags-list-user">
-            {tags.length === 0 && (
+            {/* Если тегов нет и профиль приватный — текстовая кнопка */}
+            {tags.length === 0 && !isPublic && (
                 <div className="tag tag-placeholder" style={{ color: '#888' }}>
-                    <span onClick={onAddTag}>Добавьте тег</span>
+                    <span onClick={onAddTag} style={{ cursor: 'pointer' }}>
+                        Добавьте навык
+                    </span>
                 </div>
             )}
-            {tags.map((tag, index) => (
+
+            {/* Список тегов */}
+            {visibleTags.map((tag, index) => (
                 <div key={index} className="tag">
                     <span>{tag.tagName}</span>
-                    {tag.isDraft && (
+                    {!isPublic && tag.isDraft && (
                         <FaExclamationCircle
                             title="Это черновик, ожидающий модерации"
                             style={{ color: '#e69900', marginLeft: 4 }}
@@ -20,8 +33,19 @@ const TagsList = ({ tags = [], isEditing, onAddTag }) => {
                     )}
                 </div>
             ))}
-            {isEditing && (
-                <button className="add-tag" onClick={onAddTag}>+</button>
+
+            {/* Кнопка "плюсик" для добавления нового тега */}
+            {!isPublic && tags.length > 0 && (
+                <button className="add-tag" onClick={onAddTag}>
+                    +
+                </button>
+            )}
+
+            {/* Кнопка "Показать все теги" */}
+            {tags.length > 6 && (
+                <div className="show-all-tags" onClick={handleToggleTags}>
+                    {showAllTags ? 'Скрыть теги' : 'Показать все теги'}
+                </div>
             )}
         </div>
     );

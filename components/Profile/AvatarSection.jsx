@@ -1,42 +1,44 @@
-import React from 'react';
-import { getDraftProfile } from '../../context/draftStorage';
+import React, { useState, useEffect } from 'react';
+import ProfileService from '../../api/Services/ProfileService';
+import TELEGRAM_ID from '../../api/telegramId';
 
-const AvatarSection = ({ avatarUrl, name, onAvatarChange, isEditing }) => {
-    const draft = getDraftProfile();
-    const hasDraftPhoto = draft?.photo;
+const AvatarSection = () => {
+    const [avatar, setAvatar] = useState(null);
+
+    useEffect(() => {
+        const fetchAndUploadAvatar = async () => {
+            // Получаем данные пользователя из Telegram Web App API
+            const telegramUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
+
+            if (telegramUser && telegramUser.photo_url) {
+                const telegramAvatarUrl = telegramUser.photo_url; // Получаем ссылку на аватарку из Telegram
+
+                // Отправляем аватарку на сервер
+                try {
+                    await ProfileService.saveTelegramAvatar(telegramAvatarUrl);  // Передаем правильный payload
+
+                    // Сохраняем URL аватарки для отображения
+                    setAvatar(telegramAvatarUrl);
+                } catch (error) {
+                    console.error("❌ Ошибка при отправке аватарки:", error);
+                }
+            } else {
+                console.warn('⚠️ Не удалось получить аватарку из данных Telegram.');
+            }
+        };
+
+        fetchAndUploadAvatar();
+    }, []);
 
     return (
         <div className="avatar-section">
-            <label
-                htmlFor="avatar-upload"
-                className="avatar-label"
-                style={{ cursor: isEditing ? 'pointer' : 'default' }}
-            >
-                <img className="avatar" src={avatarUrl} alt={name || "profile"} />
-                {isEditing && (
-                    <div className="avatar-overlay" title="Загрузить новое фото">
-                        <span className="avatar-plus">＋</span>
-                    </div>
+            <div className="avatar-label">
+                {avatar ? (
+                    <img className="avatar" src={avatar} />
+                ) : (
+                    <img className="avatar" src="https://via.placeholder.com/150" />
                 )}
-                {!isEditing && draft?.photo && (
-                    <div className="avatar-overlay" title="Фото ожидает модерации">
-                        <span style={{ color: '#e69900', fontSize: 20 }}>⚠️</span>
-                    </div>
-                )}
-
-            </label>
-            <input
-                type="file"
-                accept="image/*"
-                id="avatar-upload"
-                style={{ display: 'none' }}
-                onChange={(e) => {
-                    if (isEditing) {
-                        onAvatarChange(e.target.files[0]);
-                    }
-                }}
-                disabled={!isEditing} // 🔒 нельзя выбрать файл
-            />
+            </div>
         </div>
     );
 };

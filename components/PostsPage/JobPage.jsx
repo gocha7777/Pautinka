@@ -7,6 +7,7 @@ const JobPage = () => {
   const { projectId, vacancyId } = useParams();
   const navigate = useNavigate();
   const [vacancy, setVacancy] = useState(null);
+  console.log(vacancy);
 
   useEffect(() => {
     const fetchVacancy = async () => {
@@ -21,7 +22,6 @@ const JobPage = () => {
 
     fetchVacancy();
   }, [projectId, vacancyId]);
-  console.log(vacancy + " vacancy");
 
   if (!vacancy) return <p>Загрузка...</p>;
 
@@ -64,23 +64,25 @@ const JobPage = () => {
 
         <div className="job-tasks-container">
           <h3 className="job-tasks-title">Задачи</h3>
-          <div className="job-tasks-content">
-            <p>{vacancy.tasks || 'Нет описания'}</p>
-          </div>
+
+          {/*  whiteSpace: 'pre-wrap'  ⤵ */}
+          <p style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+            {vacancy.tasks || 'Нет описания'}
+          </p>
         </div>
 
         <div className="job-tasks-container">
           <h3 className="job-tasks-title">Требования</h3>
-          <div className="job-tasks-content">
-            <p>{vacancy.requirements || 'Нет требований'}</p>
-          </div>
+          <p style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+            {vacancy.requirements || 'Нет требований'}
+          </p>
         </div>
 
         <div className="job-tasks-container">
           <h3 className="job-tasks-title">Условия</h3>
-          <div className="job-tasks-content">
-            <p>{vacancy.conditions || 'Не указано'}</p>
-          </div>
+          <p style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+            {vacancy.conditions || 'Не указано'}
+          </p>
         </div>
 
         <div className="apply-button-container">

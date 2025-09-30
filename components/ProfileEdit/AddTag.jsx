@@ -7,6 +7,7 @@ import TELEGRAM_ID from '../../api/telegramId';
 import ProfileService from '../../api/Services/ProfileService';
 import { FaExclamationCircle } from 'react-icons/fa';
 import { API_BASE_URL } from '../../api/config';
+import { VscAccount } from "react-icons/vsc";
 
 const MAX_VISIBLE = 4;
 
@@ -98,10 +99,11 @@ const AddTag = () => {
     const resolvedPhoto = draftPhoto ?? profileData?.photo;
 
     const avatarFullPath = resolvedPhoto
-        ? resolvedPhoto.startsWith('/')
+        ? (resolvedPhoto.startsWith('/')
             ? `${API_BASE_URL}${resolvedPhoto}`
-            : resolvedPhoto
-        : 'foto/foto-profile.png';
+            : resolvedPhoto)
+        : <VscAccount size={160} className="avatar-icon" />;
+
     return (
         <div className="add-tag-container">
             <div className="add-tag-card">
@@ -114,7 +116,7 @@ const AddTag = () => {
                     name={profileData?.firstName || ''}
                 />
 
-                <StatsRow stats={profileData?.stats || {}} />
+                {/* <StatsRow stats={profileData?.stats || {}} /> */}
 
                 <div className="add-tag-list">
                     {visibleUserTags.map((tag, index) => (

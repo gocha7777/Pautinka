@@ -32,8 +32,11 @@
 }
 
 .icon {
-    size: 10px;
+    max-width: 80px;
+    height: auto;
+    display: block;
 }
+
 
 .logo {
     font-size: 24px;
@@ -75,12 +78,23 @@
     }
 }
 
+.search-bar-tags-container {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    /* Отступ между блоками search-bar и tags-container */
+}
+
 .tags-container {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin: 0 auto;
+    max-height: 120px;
+    padding: 10px 0;
+    /* Два ряда тегов при средней высоте тегов */
+    overflow-y: auto;
 }
+
 
 .tag {
     background: #f5f5f5;
@@ -120,18 +134,29 @@
 }
 
 .user-photo {
-    width: 60px;
-    height: 60px;
+    width: 48px;
+    height: 48px;
     border-radius: 50%;
-    object-fit: cover;
+    overflow: hidden;
     flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #ddd; // Фоновый цвет, если нет фото
+
+    img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 50%;
+    }
 
     @media (max-width: 768px) {
-        width: 50px;
-        /* Уменьшаем размер фото */
-        height: 50px;
+        width: 40px;
+        height: 40px;
     }
 }
+
 
 .user-info {
     flex-grow: 1;
@@ -217,13 +242,13 @@
     filter: brightness(0.9);
 }
 
-// .user-links-page {
-//     display: flex;
-//     justify-content: center;
-//     padding: 2rem;
-//     background-color: #f8f9fa;
-//     min-height: 100vh;
-// }
+.user-links-page {
+    display: flex;
+    width: 100%;
+    max-width: 420px;
+    background: #ffffff;
+
+}
 
 .user-links-card {
     background: #ffffff;
@@ -261,3 +286,41 @@
     font-size: 1.5rem;
     text-align: center;
 }
+
+.user-photo-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 20px;
+
+    .user-photo {
+        width: 12rem; // было 80px
+        height: 12rem;
+        border-radius: 50%;
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        svg {
+            width: 100%;
+            height: 100%;
+        }
+    }
+
+    .user-name-heading {
+        margin-top: 16px;
+        font-size: 20px;
+        font-weight: 600;
+        text-align: center;
+        color: #333;
+    }
+}
+
+//публичный профиль

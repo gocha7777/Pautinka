@@ -6,6 +6,9 @@ import ProfileService from '../../api/Services/ProfileService';
 import { saveDraftProfile } from '../../context/draftStorage';
 import '../../cssPages/EditPages.scss';
 import { API_BASE_URL } from '../../api/config';
+import { VscAccount } from "react-icons/vsc";
+import { SiTelegram } from 'react-icons/si';
+import { FaGlobe } from 'react-icons/fa';
 
 const EditLink = () => {
     const { id } = useParams();
@@ -35,12 +38,22 @@ const EditLink = () => {
         fetchProfile();
     }, [id]);
 
-    const getIconUrl = (url) => {
+    const renderIcon = (url) => {
+        if (url?.includes('t.me')) {
+            return <SiTelegram size={24} style={{ marginRight: 4, color: '#0088cc' }} />;
+        }
         try {
             const domain = new URL(url).hostname;
-            return `https://logo.clearbit.com/${domain}`;
+            const iconUrl = `https://logo.clearbit.com/${domain}`;
+            return (
+                <img
+                    src={iconUrl}
+                    style={{ width: 24, height: 24, marginRight: 4, objectFit: 'contain' }}
+                    onError={(e) => { e.target.src = '/placeholder-icon.png'; }}
+                />
+            );
         } catch {
-            return null;
+            return <FaGlobe size={24} style={{ marginRight: 4 }} />;
         }
     };
 
@@ -48,11 +61,12 @@ const EditLink = () => {
         const draftPhoto = JSON.parse(localStorage.getItem(`pendingProfile_${TELEGRAM_ID}`))?.photo;
         const serverPhoto = profile?.photo;
         const resolved = draftPhoto ?? serverPhoto;
-        return resolved
-            ? resolved.startsWith('/')
-                ? `${API_BASE_URL}${resolved}`
-                : resolved
-            : 'foto/foto-profile.png';
+
+        if (!resolved) return <VscAccount size={160} className="avatar-icon" />;
+
+        return resolved.startsWith('/')
+            ? `${API_BASE_URL}${resolved}`
+            : resolved;
     };
 
     const saveAllLinks = async (newLinks) => {
@@ -108,11 +122,7 @@ const EditLink = () => {
                             {links.map((link, index) => (
                                 <div key={index} style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center' }}>
                                     <div className="link-button">
-                                        <img
-                                            src={getIconUrl(link.url) || '/placeholder-icon.png'}
-                                            alt={link.type || 'Иконка'}
-                                            className="link-icon"
-                                        />
+                                        {renderIcon(link.url)}
                                         <span className="link-name">
                                             {(link.type || '').slice(0, 10)}
                                             {(link.type || '').length > 10 && '…'}
@@ -167,11 +177,7 @@ const EditLink = () => {
                 <AvatarSection avatarUrl={getAvatarUrl()} name={profile.firstName} />
                 <h3 className="add-link-title">Редактировать ссылку</h3>
                 <div className="link-preview">
-                    <img
-                        src={getIconUrl(updatedLink.url) || '/placeholder-icon.png'}
-                        alt={updatedLink.name || 'Иконка'}
-                        className="link-icon"
-                    />
+                    {renderIcon(updatedLink.url)}
                     <span className="link-name-preview">{updatedLink.name}</span>
                 </div>
                 <input

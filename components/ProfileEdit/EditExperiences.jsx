@@ -5,6 +5,7 @@ import TELEGRAM_ID from '../../api/telegramId';
 import ProfileService from '../../api/Services/ProfileService';
 import '../../cssPages/EditPages.scss';
 import { API_BASE_URL } from '../../api/config';
+import { VscAccount } from 'react-icons/vsc';
 
 const EditExperiences = () => {
     const navigate = useNavigate();
@@ -50,12 +51,15 @@ const EditExperiences = () => {
         const serverPhoto = profile?.photo;
         const resolved = draftPhoto ?? serverPhoto;
 
-        return resolved
-            ? resolved.startsWith('/')
-                ? `${API_BASE_URL}${resolved}`
-                : resolved
-            : 'foto/foto-profile.png';
+        if (!resolved) {
+            return <VscAccount size={160} className="avatar-icon" />;
+        }
+
+        return resolved.startsWith('/')
+            ? `${API_BASE_URL}${resolved}`
+            : resolved;
     };
+
 
     const handleSaveDuration = () => {
         const storageKey = `pendingProfile_${TELEGRAM_ID}`;
@@ -102,7 +106,7 @@ const EditExperiences = () => {
                 />
                 <h3 className="section-title">Опыт работы</h3>
 
-                <div className="duration-block">
+                {/* <div className="duration-block">
                     <div className="duration-info">
                         <span className="duration-label">Длительность</span>
                         {isEditingDuration ? (
@@ -124,7 +128,7 @@ const EditExperiences = () => {
                     >
                         ✎
                     </button>
-                </div>
+                </div> */}
 
                 <button
                     onClick={() => navigate('/profile/edit-experience/new')}

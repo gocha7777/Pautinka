@@ -6,6 +6,7 @@ import '../../cssPages/EditPages.scss';
 import { saveDraftProfile } from '../../context/draftStorage';
 import TELEGRAM_ID from '../../api/telegramId';
 import { API_BASE_URL } from '../../api/config';
+import { VscAccount } from "react-icons/vsc";
 
 const EditAboutMe = () => {
     const location = useLocation();
@@ -22,12 +23,16 @@ const EditAboutMe = () => {
         const draftPhoto = JSON.parse(localStorage.getItem(`pendingProfile_${TELEGRAM_ID}`))?.photo;
         const serverPhoto = profile?.photo;
         const resolved = draftPhoto ?? serverPhoto;
-        return resolved
-            ? resolved.startsWith('/')
-                ? `${API_BASE_URL}${resolved}`
-                : resolved
-            : 'foto/foto-profile.png';
+
+        if (!resolved) {
+            return <VscAccount size={160} className="avatar-icon" />;
+        }
+
+        return resolved.startsWith('/')
+            ? `${API_BASE_URL}${resolved}`
+            : resolved;
     };
+
 
     const saveLocally = () => {
         saveDraftProfile('description', description); // сохраняем как черновик

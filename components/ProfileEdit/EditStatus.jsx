@@ -6,6 +6,7 @@ import ProfileService from '../../api/Services/ProfileService';
 import { CommonButton } from '../Buttons/ActionButtons';
 import '../../cssPages/EditPages.scss';
 import { API_BASE_URL } from '../../api/config';
+import { VscAccount } from 'react-icons/vsc';
 
 const EditStatus = () => {
     const [profile, setProfile] = useState(null);
@@ -20,10 +21,12 @@ const EditStatus = () => {
             const draft = JSON.parse(localStorage.getItem(`pendingProfile_${TELEGRAM_ID}`)) || {};
 
             setProfile(data);
-            setShortStatus(draft.shortStatus ?? data?.shortStatus ?? '');
-            const longStatusJoined = Array.isArray(draft.longStatus ?? data?.longStatus)
-                ? (draft.longStatus ?? data?.longStatus).join('\n')
-                : draft.longStatus ?? data?.longStatus ?? '';
+            setShortStatus(draft.shortStatus ?? data?.statusShort ?? '');
+
+            const longStatusJoined = Array.isArray(draft.longStatus ?? data?.statusLong)
+                ? (draft.longStatus ?? data?.statusLong).join('\n')
+                : draft.longStatus ?? data?.statusLong ?? '';
+
             setLongStatusRaw(longStatusJoined);
 
             if (draft.shortStatus || draft.longStatus) setIsDraft(true);
@@ -34,12 +37,16 @@ const EditStatus = () => {
     const getAvatarUrl = () => {
         const draftPhoto = JSON.parse(localStorage.getItem(`pendingProfile_${TELEGRAM_ID}`))?.photoUrl;
         const resolvedPhoto = draftPhoto ?? profile?.photo;
-        return resolvedPhoto
-            ? resolvedPhoto.startsWith('/')
-                ? `${API_BASE_URL}${resolvedPhoto}`
-                : resolvedPhoto
-            : 'foto/foto-profile.png';
+
+        if (!resolvedPhoto) {
+            return <VscAccount size={160} className="avatar-icon" />;
+        }
+
+        return resolvedPhoto.startsWith('/')
+            ? `${API_BASE_URL}${resolvedPhoto}`
+            : resolvedPhoto;
     };
+
 
     const handleInputChange = (e) => {
         const { name, value } = e.target;

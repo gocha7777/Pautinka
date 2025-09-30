@@ -2,7 +2,7 @@ import React from 'react';
 import { FaPen, FaExclamationCircle } from 'react-icons/fa';
 import TELEGRAM_ID from '../../api/telegramId';
 
-const StatusBlock = ({ statusShort, statusLong, isEditing, onEditStatus }) => {
+const StatusBlock = ({ statusShort, statusLong, isEditing, onEditStatus, isPublic = false }) => {
     const draft = JSON.parse(localStorage.getItem(`pendingProfile_${TELEGRAM_ID}`)) || {};
 
     const effectiveShort = draft.shortStatus ?? statusShort;
@@ -12,20 +12,31 @@ const StatusBlock = ({ statusShort, statusLong, isEditing, onEditStatus }) => {
     const hasDraftLong = draft.longStatus && JSON.stringify(draft.longStatus) !== JSON.stringify(statusLong);
 
     const renderLongStatus = () => {
-        if (typeof effectiveLong === 'string' && effectiveLong.trim()) {
-            return (
-                <p style={{ margin: 0, lineHeight: 1.5, color: '#222', fontSize: 14 }}>
-                    {effectiveLong}
-                </p>
-            );
+        const hasAnyStatus = (effectiveShort && effectiveShort.trim()) ||
+            (typeof effectiveLong === 'string' && effectiveLong.trim()) ||
+            (Array.isArray(effectiveLong) && effectiveLong.some(item => item?.trim()));
+
+        if (hasAnyStatus) {
+            if (typeof effectiveLong === 'string' && effectiveLong.trim()) {
+                return (
+                    <p style={{ margin: 0, lineHeight: 1.5, color: '#222', fontSize: 14 }}>
+                        {effectiveLong}
+                    </p>
+                );
+            }
+
+            if (Array.isArray(effectiveLong) && effectiveLong.some(item => item?.trim())) {
+                return effectiveLong.map((item, index) => (
+                    <p key={index} style={{ margin: 0, lineHeight: 1.5, color: '#222', fontSize: 14 }}>
+                        • {item}
+                    </p>
+                ));
+            }
+
+            return null; // Если long пустой, но есть short, ничего не показываем
         }
-        if (Array.isArray(effectiveLong) && effectiveLong.some(item => item?.trim())) {
-            return effectiveLong.map((item, index) => (
-                <p key={index} style={{ margin: 0, lineHeight: 1.5, color: '#222', fontSize: 14 }}>
-                    • {item}
-                </p>
-            ));
-        }
+
+        // Если оба пустые, показываем плейсхолдер
         return (
             <span className="about-placeholder" style={{ color: '#222', fontSize: 14 }}>
                 Опишите подробнее, чем вы занимаетесь
@@ -37,11 +48,11 @@ const StatusBlock = ({ statusShort, statusLong, isEditing, onEditStatus }) => {
         <div className="status-block" style={{ padding: 0 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <strong className="section-title" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    Статус {(hasDraftShort || hasDraftLong) && (
+                    Статус {!isPublic && (hasDraftShort || hasDraftLong) && (
                         <FaExclamationCircle color="#e69900" title="Есть несохранённые черновики" />
                     )}
                 </strong>
-                {isEditing && (
+                {isEditing && !isPublic && (
                     <button className="edit-button" onClick={onEditStatus}>
                         <FaPen className="icon" />
                     </button>
@@ -56,7 +67,9 @@ const StatusBlock = ({ statusShort, statusLong, isEditing, onEditStatus }) => {
                         </span>
                     </div>
                 )}
-                <div className="long-status" style={{ padding: 10, fontSize: 14 }}>{renderLongStatus()}</div>
+                <div className="long-status" style={{ padding: 10, fontSize: 14 }}>
+                    {renderLongStatus()}
+                </div>
             </div>
         </div>
     );

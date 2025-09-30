@@ -51,12 +51,9 @@ body::-webkit-scrollbar {
 html,
 body {
   margin: 0;
-  /* Убираем внешние отступы */
   padding: 0;
-  /* Убираем внутренние отступы */
-  overflow: auto;
-  /* Опционально: убираем скролл, если не нужен */
-  font-family: 'Sofia Sans', sans-serif;
+  height: auto;
+  min-height: 100%;
 }
 
 * {
@@ -76,6 +73,11 @@ body {
   align-items: center;
   min-height: 100vh;
   flex-direction: column;
+  position: relative;
+  background: linear-gradient(180deg, #f0f0f0 0%, #ffffff 100%);
+  background-size: cover;
+  background-repeat: no-repeat;
+  z-index: 0;
 
   &.dark {
     background-color: $dark-background;
@@ -85,11 +87,23 @@ body {
   .content {
     width: 100%;
     max-width: 1200px;
-    height: 100%;
     display: flex;
-    align-items: center;
+    // align-items: center;
     justify-content: center;
+    flex: 1;
   }
+}
+
+.app::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(180deg, #f0f0f0 0%, #ffffff 100%);
+  z-index: -1;
+  pointer-events: none;
 }
 
 // Profile Page
@@ -99,12 +113,15 @@ body {
   max-width: 420px;
   box-sizing: border-box;
   margin: 0;
+  width: 100%;
+  position: relative;
+  padding-bottom: 70px;
 }
 
 .profile-card {
   background-color: #ffffff;
   border-radius: 16px;
-  padding: 20px;
+  padding: 0 20px 70px 20px;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -112,7 +129,7 @@ body {
   justify-content: center;
   box-sizing: border-box;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-
+  // margin-bottom: 30px;
 }
 
 .avatar-section {
@@ -177,12 +194,14 @@ body {
 .info-grid {
   margin-top: 16px;
   position: relative;
+  width: 100%;
 
   .info-row {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 10px;
+    // flex-wrap: wrap;
 
     .info-left,
     .info-right {
@@ -192,11 +211,13 @@ body {
     }
 
     .info-left {
-      width: 249px;
+      width: 14.8rem;
+      min-width: 10rem;
+      max-width: 20rem;
     }
 
     .info-right {
-      width: 124px;
+      width: 7.75rem;
     }
 
     .blogbox-container {
@@ -211,11 +232,56 @@ body {
   background-color: #f5f5f5;
   border-radius: 6px;
   padding: 3px 10px;
-  height: 39px;
+  height: 42px;
   display: flex;
   flex-direction: column;
   justify-content: center;
   font-size: 14px;
+  width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+
+  input {
+    width: 100%;
+    box-sizing: border-box;
+    font-size: 14px;
+    padding: 2px 4px;
+
+    overflow-x: auto;
+    white-space: nowrap;
+    text-overflow: unset;
+
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+
+    &::-webkit-scrollbar {
+      display: none;
+      /* Safari и Chrome */
+    }
+
+    -ms-overflow-style: none;
+    /* Internet Explorer 10+ */
+    scrollbar-width: none;
+  }
+
+  span {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    white-space: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+
+    &::-webkit-scrollbar {
+      display: none;
+      /* Safari и Chrome */
+    }
+
+    -ms-overflow-style: none;
+    /* Internet Explorer 10+ */
+    scrollbar-width: none;
+  }
 
   label {
     font-size: 11px;
@@ -245,6 +311,7 @@ body {
     }
   }
 }
+
 
 
 // Description block
@@ -324,7 +391,20 @@ body {
 
 // About Me Section
 .about-me {
+  .description {
+    font-size: 14px;
+    margin-top: 8px;
+    word-wrap: break-word;
+    word-break: break-word;
+    white-space: normal;
 
+    max-height: 16.875rem;
+    /* Ограничение по высоте (можно настроить под свой дизайн) */
+    overflow-y: auto;
+    /* Добавляет вертикальный скролл при переполнении */
+    padding-right: 8px;
+    /* Чтобы скролл не перекрывал текст */
+  }
 
   span {
     font-size: 12px;
@@ -334,25 +414,13 @@ body {
     text-align: center;
   }
 
-  .description {
-    font-size: 14px;
-    margin-top: 8px;
-    word-wrap: break-word;
-    /* Переносить длинные слова */
-    word-break: break-word;
-    /* Переносить слова, если они слишком длинные */
-    white-space: normal;
-    /* Обычное поведение переноса строк */
-  }
-
   @media (max-width: 600px) {
-    .about-me {
-      width: 100%;
-      min-width: 0;
-      max-width: 100%;
-    }
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
   }
 }
+
 
 // Experience block
 .experience {
@@ -368,13 +436,13 @@ body {
 }
 
 .experience-item {
-  // width: 100%;
-  height: 96px;
+  width: 100%;
   display: flex;
   align-items: center;
   margin-bottom: 12px;
   background-color: #525252;
   border-radius: 8px;
+  box-sizing: border-box;
 }
 
 .company-icon {
@@ -640,7 +708,7 @@ body {
 }
 
 .profile-sections-right {
-  height: 100%;
+  // height: 100%;
   width: 100%;
 }
 
@@ -751,9 +819,9 @@ body {
 
   .info-box {
     display: flex;
-    font-size: 20px;
+    font-size: 18px;
     width: 100%;
-    padding: 5px 16px;
+    // padding: 5px 16px;
   }
 
 }
@@ -965,4 +1033,70 @@ body {
 .avatar-plus {
   font-size: 18px;
   color: #333;
+}
+
+.profile-preview-button {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  background: white;
+  border: 1px solid #ccc;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  z-index: 10;
+  transition: background 0.2s ease;
+
+  &:hover {
+    background: #f0f0f0;
+  }
+
+  svg {
+    color: #333;
+  }
+}
+
+.profile-progress-bar-wrapper {
+  margin: 20px 0;
+  padding: 0 16px;
+  width: 100%;
+}
+
+.profile-progress-text {
+  font-size: 14px;
+  margin-bottom: 6px;
+  text-align: center;
+  font-weight: 500;
+}
+
+.profile-progress-bar {
+  width: 100%;
+  height: 10px;
+  border-radius: 6px;
+  background: #e0e0e0;
+  overflow: hidden;
+}
+
+.profile-progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #00c6ff, #0072ff, #00c6ff);
+  background-size: 200% auto;
+  animation: shine 2s linear infinite;
+  border-radius: 6px;
+  transition: width 0.4s ease-in-out;
+}
+
+@keyframes shine {
+  0% {
+    background-position: 0% center;
+  }
+
+  100% {
+    background-position: 200% center;
+  }
 }

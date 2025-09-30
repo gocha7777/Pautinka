@@ -28,7 +28,7 @@ const TeamList = () => {
             <div className="team-list">
                 {teamMembers.map((member, index) => (
                     <div className="team-member" key={index}>
-                        <img src={member.image} alt={member.name} />
+                        <img src={member.image} />
                         <div className="member-info">
                             <strong>{member.name}</strong>
                             <span>{member.role}</span>

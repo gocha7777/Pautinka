@@ -2,7 +2,6 @@ import axiosRepository from "../axiosRepository";
 import TELEGRAM_ID from "../telegramId";
 
 const getProfileByTelegramId = async (telegramId) => {
-    console.log(telegramId + " this id");
 
     const response = await axiosRepository.get(`api/User/get-user-by-telegram/${telegramId}`);
     return response.data;
@@ -41,7 +40,6 @@ const getAllAvailableTags = async () => {
 const updateUserTagsByTelegramId = async (telegramId, tags) => {
     const tagNames = tags.map(tag => typeof tag === 'string' ? tag : tag.tagName); // ✅ корректно обрабатывает оба случая
 
-    console.log("👉 Обновляем теги:", tagNames); // debug
 
     return axiosRepository.patch(
         `api/User/update-tags/${telegramId}`,
@@ -60,8 +58,6 @@ const updateUserStatusByTelegramId = async (telegramId, shortStatus, longStatusR
     const longStatus = Array.isArray(longStatusRaw)
         ? longStatusRaw
         : longStatusRaw.split(',').map(s => s.trim());
-    console.log("Отправляется shortStatus:", shortStatus);
-    console.log("Отправляется longStatus:", longStatus);
 
 
     return axiosRepository.patch(
@@ -77,12 +73,26 @@ const updateUserStatusByTelegramId = async (telegramId, shortStatus, longStatusR
 };
 
 
+const saveTelegramAvatar = async (photoUrl) => {
+
+    try {
+        const payload = {
+            telegramId: TELEGRAM_ID.toString(),  // Убедитесь, что здесь передается строка
+            photo: photoUrl,          // Ссылка на аватарку
+        };
+
+        // Отправляем URL аватарки на сервер
+        const response = await axiosRepository.post('/api/User/update-profile', payload);
+
+    } catch (error) {
+        console.error('❌ Ошибка при сохранении аватарки:', error);
+    }
+};
 
 
 
 // Обновление ссылок по Telegram ID
 const updateUserLinksByTelegramId = async (telegramId, links) => {
-    console.log('Обновление ссылок:', links);
 
     return axiosRepository.patch(
         `api/User/update-links/${telegramId}`,
@@ -93,7 +103,6 @@ const updateUserLinksByTelegramId = async (telegramId, links) => {
 
 // Обновление опыта работы по Telegram ID
 const updateUserExperienceByTelegramId = async (telegramId, experience) => {
-    console.log(experience);
 
     return axiosRepository.patch(
         `api/User/update-experiences/${telegramId}`,
@@ -105,7 +114,6 @@ const updateUserExperienceByTelegramId = async (telegramId, experience) => {
 };
 // В ProfileService.js
 const updateUserProfileByTelegramId = async (telegramId, profileData) => {
-    console.log(profileData);
     return axiosRepository.patch(
         `api/User/update-profile/${telegramId}`,
         profileData,
@@ -128,7 +136,6 @@ const getProfile = async () => {
 
 
 const sendToModeration = async (payload) => {
-    console.log(payload);
 
     const response = await axiosRepository.post(
         `/api/User/send-to-moderation`,
@@ -175,7 +182,6 @@ const savePendingChange = async (field, newValue) => {
         newValue: newValue
     };
 
-    console.log("♫ Отправка на модерацию:", payload);
 
     return axiosRepository.post('api/User/save-change', payload);
 };
@@ -188,9 +194,20 @@ const getProfilesForModeration = async () => {
     return response.data;
 };
 const approveProfile = async (telegramId) => {
-    const response = await axiosRepository.post(`api/User/approve-profile/${telegramId}`);
+    try {
+        const response = await axiosRepository.post(`api/User/approve-profile/${telegramId}`);
+        return response.data;
+    } catch (error) {
+        console.error('Ошибка при одобрении профиля:', error);
+        throw error;
+    }
+};
+
+const setProfileInReview = async (telegramId) => {
+    const response = await axiosRepository.post(`api/User/set-in-review/${telegramId}`);
     return response.data;
 };
+
 
 const rejectProfile = async (telegramId, comment) => {
     const response = await axiosRepository.post(`api/User/reject-profile/${telegramId}`, { comment });
@@ -204,7 +221,6 @@ const getProfileWithRoleCheck = async () => {
     return profile;
 };
 const createProject = async (project) => {
-    console.log("Отправляем проект:", project);
     return axiosRepository.post('api/User/create-project', project, {
         headers: {
             'Content-Type': 'application/json',
@@ -222,7 +238,6 @@ const getVacancyById = async (projectId, vacancyId) => {
 };
 
 const getProjects = async (telegramId) => {
-    console.log(telegramId + " this id");
 
     return axiosRepository.get(`api/User/projects/${telegramId}`);
 };
@@ -241,15 +256,18 @@ const approveProject = async (projectId) => {
 
 // Отклонить проект
 const rejectProject = async (projectId, comment) => {
-    const response = await axiosRepository.post(`/api/User/reject-project/${projectId}`, { comment: '...' });
-    return response.data;
+    return axiosRepository.post(
+        `/api/User/reject-project/${projectId}`,
+        { comment },
+        { headers: { 'Content-Type': 'application/json' } }
+    );
 };
+
 const getAllProjects = async () => {
     const response = await axiosRepository.get('/api/User/all-projects');
     return response.data;
 };
 const uploadProjectCover = async (file) => {
-    console.log(file);
 
     const formData = new FormData();
     formData.append("image", file); // <--- должно совпадать с именем параметра в контроллере
@@ -284,16 +302,16 @@ const getApplicationsForProject = async (projectId) => {
 };
 // В конец объекта export default
 const searchUsers = async (query) => {
-    console.log(query);
-
     const trimmedQuery = query?.trim();
     if (!trimmedQuery) {
         throw new Error('Query is required');
     }
 
-    const response = await axiosRepository.get('/api/User/search-users', {
-        params: { query: trimmedQuery },
-    });
+    console.log('Отправка запроса с query:', trimmedQuery);  // Логируем параметр перед отправкой
+
+    // Пробуем передать параметр напрямую в URL
+    const response = await axiosRepository.get(`/api/User/search-users?query=${encodeURIComponent(trimmedQuery)}`);
+
     return response.data;
 };
 
@@ -301,16 +319,17 @@ const uploadAvatar = async (file, telegramId) => {
     if (!file || !telegramId) throw new Error('File and telegramId are required');
 
     const formData = new FormData();
-    formData.append('file', file);
+    formData.append('image', file);  // Используем 'image' как в контроллере
 
     const response = await axiosRepository.post(
-        `/api/User/upload-avatar?telegramId=${telegramId}`,
+        `/api/User/upload-avatar?telegramId=${telegramId}`,  // Параметр в URL
         formData,
         { headers: { 'Content-Type': 'multipart/form-data' } }
     );
 
     return response.data;
 };
+
 
 const deleteApplication = async (projectId, vacancyId, telegramId) => {
     return axiosRepository.delete(`/api/User/application`, {
@@ -327,6 +346,123 @@ const addUserToProjectTeam = async (projectId, telegramId) => {
         telegramId
     });
 };
+const setAllProfilesInReview = async () => {
+    const response = await axiosRepository.post('api/User/set-all-in-review');
+    return response.data;
+};
+export const followUser = async (telegramId) => {
+    const payload = {
+        followerTelegramId: TELEGRAM_ID.toString(),
+        followeeTelegramId: telegramId.toString()
+    };
+
+    try {
+        const response = await axiosRepository.post('/api/User/follow', payload);
+        return response.data;
+    } catch (error) {
+        console.error("Ошибка при подписке:", error);
+        throw error;
+    }
+};
+
+export const unfollowUser = async (telegramId) => {
+    const payload = {
+        followerTelegramId: TELEGRAM_ID.toString(),
+        followeeTelegramId: telegramId.toString()
+    };
+
+    try {
+        await axiosRepository.post('/api/User/unfollow', payload); // отправляем данные на сервер
+    } catch (error) {
+        console.error("Ошибка при отписке:", error);
+    }
+};
+
+
+const getUserStats = async (userId) => {
+    try {
+        const response = await axiosRepository.get(`/api/User/${userId}/stats`);
+        return response.data;
+    } catch (error) {
+        console.error("Ошибка при получении статистики:", error);
+        throw error;
+    }
+};
+
+
+const updateUserPhotoByTelegram = async (telegramAvatarUrl) => {
+    if (telegramAvatarUrl) {
+        try {
+            // Отправляем ссылку на сервер для сохранения в базе данных
+            const response = await ProfileService.updateUserPhotoByTelegram(telegramAvatarUrl); // Убедитесь, что на бэкенде есть соответствующий метод для сохранения
+        } catch (error) {
+            console.error("Ошибка при сохранении аватарки:", error);
+        }
+    }
+};
+// Функция для проверки подписки на сервере
+// Функция для проверки подписки для одного пользователя
+// export const checkIfSubscribed = async (followerTelegramId, followeeTelegramId) => {
+//     try {
+//         const response = await fetch(`https://localhost:7268/api/User/is-subscribed?followerTelegramId=${followerTelegramId}&followeeTelegramId=${followeeTelegramId}`, {
+//             method: 'GET',
+//             headers: { 'Content-Type': 'application/json' },
+//         });
+
+//         if (response.ok) {
+//             const data = await response.json();
+//             return { followeeTelegramId, isSubscribed: data.isSubscribed }; // Возвращаем объект с ID и статусом подписки
+//         } else {
+//             throw new Error("Ошибка на сервере: " + response.statusText);
+//         }
+//     } catch (error) {
+//         console.error("Ошибка при проверке подписки:", error);
+//         return { followeeTelegramId, isSubscribed: false }; // В случае ошибки возвращаем false для подписки
+//     }
+// };
+
+// Функция для получения статуса подписки для нескольких пользователей
+export const checkSubscriptionStatus = async (followerTelegramId, followeeTelegramIds) => {
+    try {
+        const results = await Promise.all(
+            followeeTelegramIds.map(followeeTelegramId =>
+                checkIfSubscribed(followerTelegramId, followeeTelegramId)  // Асинхронный запрос для каждого пользователя
+            )
+        );
+
+        return results;  // Возвращаем массив с объектами для каждого пользователя
+    } catch (error) {
+        console.error("Ошибка при проверке подписки для нескольких пользователей:", error);
+        return [];  // В случае ошибки возвращаем пустой массив
+    }
+};
+
+
+const deleteProject = async (projectId) => {
+    return axiosRepository.delete(`/api/User/delete-project/${projectId}`);
+};
+
+
+
+const getPendingProfileChanges = async () => {
+    const response = await axiosRepository.get('/api/User/pending-profile-changes');
+    return response.data;
+};
+const updateApplicationStatus = async (
+    projectId,        // ЧИСЛО
+    vacancyId,        // ЧИСЛО
+    telegramId,       // СТРОКА
+    status            // 'pending' | 'accepted' | 'rejected'
+) => {
+    return axiosRepository.patch(
+        `/api/projects/${projectId}/vacancies/${vacancyId}/applications/${telegramId}`,
+        { status },                                    // <-- только это поле
+        { headers: { 'Content-Type': 'application/json' } }
+    );
+};
+
+
+
 
 export default {
     getProfileByTelegramId,
@@ -367,5 +503,17 @@ export default {
     addProjectParticipant,
     addUserToProjectTeam,
     getUserById,
+    setProfileInReview,
+    setAllProfilesInReview,
+    followUser,
+    unfollowUser,
+    getUserStats,
+    updateUserPhotoByTelegram,
+    saveTelegramAvatar,
+    // checkIfSubscribed,
+    checkSubscriptionStatus,
+    deleteProject,
+    getPendingProfileChanges,
+    updateApplicationStatus,
 };
 

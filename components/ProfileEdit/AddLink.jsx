@@ -7,6 +7,7 @@ import { CommonButton } from '../Buttons/ActionButtons';
 import { getDraftProfile, saveDraftProfile } from '../../context/draftStorage';
 import ProfileService from '../../api/Services/ProfileService';
 import { API_BASE_URL } from '../../api/config';
+import { VscAccount } from "react-icons/vsc";
 
 const AddLink = () => {
     const navigate = useNavigate();
@@ -26,14 +27,25 @@ const AddLink = () => {
         fetchProfile();
     }, []);
 
-    const getAvatarUrl = () => {
+    const getAvatarContent = () => {
         const draftPhoto = JSON.parse(localStorage.getItem(`pendingProfile_${TELEGRAM_ID}`))?.photoUrl;
         const resolvedPhoto = draftPhoto ?? profile?.photo;
 
-        if (!resolvedPhoto) return 'foto/foto-profile.png';
-        return resolvedPhoto.startsWith('/')
-            ? `${API_BASE_URL}${resolvedPhoto}`
-            : resolvedPhoto;
+        if (!resolvedPhoto) {
+            // Возвращаем иконку, если фото нет
+            return <VscAccount size={160} />;
+        }
+
+        if (resolvedPhoto.startsWith('http')) {
+            return <img src={resolvedPhoto} className="avatar-img" />;
+        }
+
+        return (
+            <img
+                src={`${API_BASE_URL}${resolvedPhoto.startsWith('/') ? '' : '/'}${resolvedPhoto}`}
+                className="avatar-img"
+            />
+        );
     };
 
     const getIconUrl = (url) => {
@@ -65,22 +77,21 @@ const AddLink = () => {
                 </button>
 
                 <AvatarSection
-                    avatarUrl={getAvatarUrl()}
+                    avatarUrl={getAvatarContent()}
                     name={profile?.firstName || ''}
                 />
 
                 <h3 className="add-link-title">Добавить ссылку</h3>
 
-                <div className="link-preview">
+                {/* <div className="link-preview">
                     {newLink.url && (
                         <img
                             src={getIconUrl(newLink.url)}
-                            alt={newLink.name || 'Иконка'}
                             className="link-icon"
                         />
                     )}
                     <span className="link-name-preview">{newLink.name || 'Название ссылки'}</span>
-                </div>
+                </div> */}
 
                 <input
                     type="text"

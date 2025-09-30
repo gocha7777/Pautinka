@@ -1,8 +1,13 @@
+// src/components/Buttons/BottomNav.jsx
 import React, { useState, useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import '../../cssPages/BottomNav.css';
+import { FaRegUserCircle } from 'react-icons/fa';
+import { FaEdit } from 'react-icons/fa';
+import { FaUsers } from 'react-icons/fa';
+import { MdAddCard } from 'react-icons/md';
 
-const BottomNav = () => {
+const BottomNav = ({ isModalExpanded }) => {
     const [hidden, setHidden] = useState(false);
     const [lastScrollY, setLastScrollY] = useState(window.scrollY);
 
@@ -22,18 +27,18 @@ const BottomNav = () => {
     }, [lastScrollY]);
 
     return (
-        <div className={`bottom-nav ${hidden ? 'hidden' : ''}`}>
+        <div className={`bottom-nav ${hidden ? 'hidden' : ''} ${isModalExpanded ? 'hidden' : ''}`}>
             <NavLink to="/messages" className={({ isActive }) => (isActive ? 'nav-item active' : 'nav-item')}>
-                <img src='foto/nav/card.png' className="icon" />
+                <MdAddCard className="icon" />
             </NavLink>
             <NavLink to="/followers" className={({ isActive }) => (isActive ? 'nav-item active' : 'nav-item')}>
-                <img src='foto/nav/user-group.png' className="icon" />
+                <FaEdit className="icon" />
             </NavLink>
             <NavLink to="/posts" className={({ isActive }) => (isActive ? 'nav-item active' : 'nav-item')}>
-                <img src='foto/nav/pencil.png' className="icon" />
+                <FaUsers className="icon" />
             </NavLink>
             <NavLink to="/" className={({ isActive }) => (isActive ? 'nav-item active' : 'nav-item')}>
-                <img src='foto/nav/user-circle.png' className="icon" />
+                <FaRegUserCircle className="icon" />
             </NavLink>
         </div>
     );

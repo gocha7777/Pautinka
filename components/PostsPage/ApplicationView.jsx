@@ -1,10 +1,10 @@
-// ✅ ApplicationView.jsx
+// ✅ ApplicationView.jsx — версия со статусами, без удаления записи
 
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import ProfileService from '../../api/Services/ProfileService';
-import UserCard from '../User/UserCard';
 import '../../cssPages/Posts.scss';
+import UserCardReplyProfile from '../User/UserCard';
 
 const ApplicationView = () => {
     const { projectId, vacancyId, telegramId } = useParams();
@@ -19,8 +19,12 @@ const ApplicationView = () => {
             try {
                 const data = await ProfileService.getApplicationsForProject(projectId);
                 const matched = data.find(
-                    app => String(app.vacancyId) === vacancyId && String(app.telegramId) === telegramId
+                    app =>
+                        String(app.vacancyId) === vacancyId &&
+                        String(app.telegramId) === telegramId &&
+                        (app.status === 'Pending' || app.status === 0) // числом или строкой
                 );
+
                 setApplication(matched);
             } catch (err) {
                 setError('Не удалось загрузить отклик');
@@ -35,10 +39,19 @@ const ApplicationView = () => {
 
     const handleAccept = async () => {
         try {
-            await ProfileService.addUserToProjectTeam(projectId, telegramId); // 👈 добавление участника
-            await ProfileService.deleteApplication(projectId, vacancyId, telegramId); // 👈 удаление отклика
+            await ProfileService.addUserToProjectTeam(projectId, telegramId);
+
+            // Порядок: projectId, vacancyId, telegramId, 'accepted'
+            await ProfileService.updateApplicationStatus(
+                projectId,
+                vacancyId,
+                telegramId,
+                'Accepted' // с большой буквы!
+            );
+            setApplication(null); // обновляем состояние
+
             alert('Пользователь добавлен в проект');
-            navigate(-1);
+            window.history.back();
         } catch (err) {
             console.error(err);
             alert('Ошибка при добавлении участника');
@@ -47,14 +60,21 @@ const ApplicationView = () => {
 
     const handleReject = async () => {
         try {
-            await ProfileService.deleteApplication(projectId, vacancyId, telegramId);
-            alert('Отклик удалён');
-            navigate(-1);
+            await ProfileService.updateApplicationStatus(
+                projectId,
+                vacancyId,
+                telegramId,
+                'Rejected'
+            );
+            setApplication(null); // обновляем состояние
+            alert('Отклик отклонён');
+            window.history.back();
         } catch (err) {
             console.error(err);
-            alert('Ошибка при удалении отклика');
+            alert('Ошибка при отклонении отклика');
         }
     };
+
 
     if (loading) return <p>Загрузка...</p>;
     if (error || !application) return <p className="error">{error || 'Отклик не найден'}</p>;
@@ -62,19 +82,20 @@ const ApplicationView = () => {
     return (
         <div className="create-project">
             <div className="job-header">
-                <button className="back-button" onClick={() => navigate(-1)}>←</button>
+                <button className="back-button" onClick={() => window.history.back()}>
+                    ←
+                </button>
                 <h1 className="job-title">Просмотр отклика</h1>
             </div>
 
             <div className="container">
                 <h3>{application.vacancyTitle}</h3>
-                <UserCard
+                <UserCardReplyProfile
                     id={application.userId}
                     name={application.userName}
                     photo={application.userPhoto || '/foto/default-avatar.png'}
                     hideReplyButton={true}
                 />
-
 
                 <div className="cover-letter">
                     <label>Сопроводительное письмо</label>
@@ -84,8 +105,12 @@ const ApplicationView = () => {
                 </div>
 
                 <div className="action-buttons">
-                    <button className="subscribe-btn" onClick={handleAccept}>Принять</button>
-                    <button className="message-btn" onClick={handleReject}>Отклонить заявку</button>
+                    <button className="subscribe-btn" onClick={handleAccept}>
+                        Принять
+                    </button>
+                    <button className="message-btn" onClick={handleReject}>
+                        Отклонить заявку
+                    </button>
                 </div>
             </div>
         </div>

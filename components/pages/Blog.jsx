@@ -4,9 +4,16 @@ import '../../cssPages/Blog.css';
 
 const Blog = () => {
     return (
-        <div className="blog-coming-soon">
-            <h3>Coming soon...</h3>
-        </div>
+        <>
+
+            <div className="blog-coming-soon">
+                <div onClick={() => window.history.back()}>
+                    <h3> ← Назад </h3>
+                </div>
+                <h3>Coming soon...</h3>
+            </div>
+
+        </>
     );
 };
 

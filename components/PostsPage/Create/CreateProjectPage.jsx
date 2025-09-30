@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import TELEGRAM_ID from '../../../api/telegramId';
 import AddProjectTags from '../AddProjectTags';
 import JobButton from '../JobButton';
+
 const CreateProjectPage = () => {
     const [projectName, setProjectName] = useState('');
     const [stage, setStage] = useState('Seed Stage');
@@ -47,40 +48,47 @@ const CreateProjectPage = () => {
         }
     }, []);
 
-    // Если участник не имеет TelegramId, передавайте его как null или пустую строку
     const handleSubmit = async () => {
-        if (!projectName.trim()) return alert("Название проекта не может быть пустым");
-        if (!description.trim()) return alert("Описание проекта не может быть пустым");
+        if (!projectName.trim()) {
+            alert("Название проекта не может быть пустым");
+            return;
+        }
+        if (!description.trim()) {
+            alert("Описание проекта не может быть пустым");
+            return;
+        }
 
         for (const participant of participants) {
             if (!participant.telegramId) {
                 participant.telegramId = null;
             }
             if (!participant.name || !participant.telegramId) {
-                return alert(`У участника ${participant.name} отсутствуют обязательные данные (TelegramId или Photo).`);
+                alert(`У участника ${participant.name} отсутствуют обязательные данные (TelegramId или Photo).`);
+                return;
             }
         }
 
-        try {
-            const projectData = {
-                telegramId: TELEGRAM_ID.toString(),
-                name: projectName,
-                description,
-                stage,
-                status: "pending",
-                coverImage,
-                tags: tags.map(tag => ({ tagName: tag })),
-                participants,
-                vacancies: vacancies.map(v => ({
-                    ...v,
-                    tags: v.tags.map(tag => ({ tagName: tag }))
-                }))
-            };
+        // Валидация прошла — теперь только делаем API-запрос
+        const projectData = {
+            telegramId: TELEGRAM_ID.toString(),
+            name: projectName,
+            description,
+            stage,
+            status: "pending",
+            coverImage,
+            tags: tags.map(tag => ({ tagName: tag })),
+            participants,
+            vacancies: vacancies.map(v => ({
+                ...v,
+                tags: v.tags.map(tag => ({ tagName: tag }))
+            }))
+        };
 
+        try {
             await ProfileService.createProject(projectData);
             alert("Проект отправлен на модерацию!");
 
-            // 🔥 Очищаем все localStorage черновики
+            // Очищаем черновики
             localStorage.removeItem('pendingVacancies');
             localStorage.removeItem('pendingParticipants');
             localStorage.removeItem('pendingProjectDraft');
@@ -94,15 +102,12 @@ const CreateProjectPage = () => {
             setParticipants([]);
             setVacancies([]);
 
-            // Возвращаемся назад
             navigate('/');
         } catch (error) {
             console.error("Ошибка отправки проекта:", error);
-            alert("Ошибка при отправке проекта");
+            alert("Ошибка при отправке проекта. Попробуйте ещё раз.");
         }
     };
-
-
 
     const handleBack = () => {
         localStorage.removeItem('pendingVacancies');
@@ -121,9 +126,7 @@ const CreateProjectPage = () => {
             vacancies
         };
         localStorage.setItem('pendingProjectDraft', JSON.stringify(projectData));
-        console.log("Сохраняем в localStorage:", projectData);
     };
-
 
     useEffect(() => {
         if (projectName || description || tags.length || coverImage) {
@@ -143,12 +146,23 @@ const CreateProjectPage = () => {
         }
     }, []);
 
+    const handleFileChange = async (e) => {
+        const file = e.target.files[0];  // Получаем файл
+        if (!file) return;  // Если файл не выбран, ничего не делаем
+        try {
+            const res = await ProfileService.uploadProjectCover(file);  // Загружаем файл на сервер
+            setCoverImage(res.path);  // Сохраняем путь к изображению в состоянии
+        } catch (err) {
+            alert("Ошибка при загрузке изображения");
+            console.error(err);  // Логируем ошибку
+        }
+    };
+
     return (
         <div className="create-project-page">
             <header className="header">
-                <button className="back-button" onClick={handleBack}>←</button>
-                <h1 className="title">Создание проекта</h1>
-                <button className="preview-button">👁️‍🗨️</button>
+                <div className="back-button" onClick={handleBack} style={{ margin: 0 }}>←</div>
+                <div className="title">Создание проекта</div>
             </header>
 
             <div className="content-container">
@@ -169,17 +183,7 @@ const CreateProjectPage = () => {
                         accept="image/*"
                         style={{ display: 'none' }}
                         id="upload-cover-input"
-                        onChange={async (e) => {
-                            const file = e.target.files[0];
-                            if (!file) return;
-                            try {
-                                const res = await ProfileService.uploadProjectCover(file);
-                                setCoverImage(res.path);
-                            } catch (err) {
-                                alert("Ошибка при загрузке изображения");
-                                console.error(err);
-                            }
-                        }}
+                        onChange={handleFileChange}  // Используем новый метод handleFileChange
                     />
                     <label htmlFor="upload-cover-input" className="cover-button" style={{ cursor: 'pointer' }}>
                         {coverImage ? (

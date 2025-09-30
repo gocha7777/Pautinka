@@ -1,7 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ProfileService from '../../api/Services/ProfileService';
+import { API_BASE_URL } from '../../api/config'; // Убедитесь, что этот путь правильный
 import '../../cssPages/Posts.scss'; // Подключи свои стили
+import { VscAccount } from 'react-icons/vsc';
 
 const AddParticipantsPage = () => {
     const [query, setQuery] = useState('');
@@ -9,9 +11,11 @@ const AddParticipantsPage = () => {
     const [selected, setSelected] = useState([]);
     const navigate = useNavigate();
 
+
     // Загружаем выбранных участников из localStorage при заходе
     useEffect(() => {
         const stored = localStorage.getItem('pendingParticipants');
+
         if (stored) {
             try {
                 const parsed = JSON.parse(stored);
@@ -44,33 +48,46 @@ const AddParticipantsPage = () => {
 
     // Добавить или удалить участника
     const toggleSelect = (user) => {
-        const exists = selected.find(p => p.id === user.id);
+        const userId = user.id || user.telegramId;
+
+        if (!userId) {
+            console.error("Ошибка: у пользователя нет id и telegramId", user);
+            return;
+        }
+
+        const exists = selected.find(p => p.id === userId);
+
         if (exists) {
-            setSelected(selected.filter(p => p.id !== user.id));
+            setSelected(selected.filter(p => p.id !== userId));
         } else {
             setSelected([
                 ...selected,
                 {
-                    id: user.id,
+                    id: user.userId || user.id, // или даже явно userId, если он приходит
                     name: `${user.firstName} ${user.lastName}`,
-                    telegramId: user.telegramId || null,  // Используем только одно поле telegramId
-                    photo: user.photoUrl || 'default_photo.png'
+                    telegramId: user.telegramId || null,
+                    photo: user.photo || null // Фото пользователя, если есть
                 }
             ]);
         }
     };
 
-
-
-
     // Подтвердить выбор и вернуться
     const handleDone = () => {
         // Сохраняем выбранных участников в localStorage с их id
         localStorage.setItem('pendingParticipants', JSON.stringify(selected));
-        console.log("Сохраняем участников в localStorage:", selected);
         navigate(-1);
     };
 
+    // Функция для получения полного URL фото или использования иконки
+    const getResolvedPhoto = (photoUrl) => {
+        if (photoUrl) {
+            return photoUrl.startsWith('http')
+                ? photoUrl // Если уже полный URL
+                : `${API_BASE_URL}${photoUrl}`;  // Формируем полный URL
+        }
+        return null; // Возвращаем null, чтобы показать иконку, если фото нет
+    };
 
     return (
         <div className="search-page-container">
@@ -99,17 +116,25 @@ const AddParticipantsPage = () => {
 
                     {results.map((user) => {
                         const isSelected = selected.some(p => p.id === user.id);
+                        const resolvedPhotoUrl = getResolvedPhoto(user.photo); // Подгружаем фото с сервера
+
                         return (
                             <div
                                 key={user.id}
                                 className={`user-card ${isSelected ? 'selected' : ''}`}
                                 onClick={() => toggleSelect(user)}
                             >
-                                <img
-                                    src={user.photoUrl || 'foto/users/Guy1.png'} // если фото пользователя есть, то использовать его
-                                    alt={`${user.firstName} ${user.lastName}`}
-                                    className="user-photo"
-                                />
+                                {/* Если фото существует, подгружаем его, если нет - отображаем иконку */}
+                                {resolvedPhotoUrl ? (
+                                    <img
+                                        src={resolvedPhotoUrl}
+                                        
+                                        className="user-photo"
+                                        onError={(e) => e.target.src = 'path/to/default-avatar.png'} // Fallback на дефолтное изображение при ошибке
+                                    />
+                                ) : (
+                                    <VscAccount size={48} color="#aaa" /> // Иконка, если фото отсутствует
+                                )}
                                 <div>
                                     {user.firstName} {user.lastName} — {user.statusShort}
                                     {isSelected && <span style={{ marginLeft: '10px' }}>✅</span>}

@@ -1,0 +1,145 @@
+.my-applications {
+    padding: 16px;
+    font-family: 'Segoe UI', sans-serif;
+    background: #f9f9f9;
+    min-height: 100vh;
+    max-width: 420px;
+    box-sizing: border-box;
+    width: 100%;
+    .header {
+        margin-bottom: 16px;
+
+        .back-button {
+            background: none;
+            border: none;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .title {
+            margin: 0;
+        }
+    }
+
+    .filter-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-bottom: 16px;
+
+        .filter-button {
+            padding: 4px 10px;
+            border: 1px solid #ccc;
+            background: white;
+            border-radius: 20px;
+            cursor: pointer;
+            // font-size: 14px;
+            transition: all 0.2s ease;
+
+            &.active {
+                background: #007bff;
+                color: white;
+                border-color: #007bff;
+                font-weight: bold;
+            }
+        }
+    }
+
+    .applications-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .application-card {
+        background: white;
+        border-radius: 12px;
+        padding: 16px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        transition: transform 0.15s ease;
+
+        &.clickable {
+            cursor: pointer;
+
+            &:hover {
+                transform: translateY(-2px);
+            }
+        }
+
+        &__content {
+            h3 {
+                font-size: 16px;
+                margin: 0 0 6px;
+                font-weight: 600;
+            }
+
+            p {
+                margin: 0;
+                font-size: 14px;
+                color: #666;
+            }
+        }
+
+        &__status {
+            font-size: 14px;
+            font-weight: bold;
+            padding: 6px 12px;
+            border-radius: 20px;
+            min-width: 100px;
+            text-align: center;
+            white-space: nowrap;
+
+            &--pending {
+                background-color: #fff3cd;
+                color: #856404;
+            }
+
+            &--accepted {
+                background-color: #d4edda;
+                color: #155724;
+
+                &::before {
+                    content: "✔ ";
+                }
+            }
+
+            &--rejected {
+                background-color: #f8d7da;
+                color: #721c24;
+
+                &::before {
+                    content: "✘ ";
+                }
+            }
+        }
+    }
+
+    .no-projects-text,
+    .error {
+        text-align: center;
+        font-size: 16px;
+        margin-top: 40px;
+        color: #666;
+    }
+
+    // 🔄 Мобильная адаптация
+    @media (max-width: 600px) {
+        .application-card {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 8px;
+
+            &__status {
+                align-self: flex-end;
+            }
+        }
+
+        .filter-buttons {
+            justify-content: center;
+        }
+    }
+}

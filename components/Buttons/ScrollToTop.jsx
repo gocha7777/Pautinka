@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';   // ← добавили useEffect
 import '../../cssPages/Posts.scss';
 import JobButton from '../PostsPage/JobButton';
 import TagsPost from '../PostsPage/TagsPost';
@@ -6,39 +6,112 @@ import ParticipantCard from '../PostsPage/ParticipantCard';
 
 const ScrollToTop = ({ project, onExpandChange }) => {
     const panelRef = useRef(null);
-    const [isExpanded, setIsExpanded] = useState(false);
     const touchStartY = useRef(0);
     const touchEndY = useRef(0);
 
-    const handleTouchStart = (event) => {
-        touchStartY.current = event.touches[0].clientY;
-    };
+    const [isExpanded, setIsExpanded] = useState(false);
+    useEffect(() => {
+        if (isExpanded) {
+            const scrollY = window.scrollY;
+            document.body.style.position = 'fixed';
+            document.body.style.top = `-${scrollY}px`;
+            document.body.style.width = '100%';
+            document.body.dataset.scrollY = scrollY;
+        } else {
+            const scrollY = document.body.dataset.scrollY || '0';
+            document.body.style.position = '';
+            document.body.style.top = '';
+            document.body.style.width = '';
+            window.scrollTo(0, parseInt(scrollY, 10));
+            delete document.body.dataset.scrollY;
+        }
 
-    const handleTouchMove = (event) => {
-        touchEndY.current = event.touches[0].clientY;
+        return () => {
+            document.body.style.position = '';
+            document.body.style.top = '';
+            document.body.style.width = '';
+            delete document.body.dataset.scrollY;
+        };
+    }, [isExpanded]);
+
+
+    const [expandedFields, setExpanded] = useState({});   // «развёрнутые» длинные тексты
+
+    /* ────────── SWIPE HANDLERS ────────── */
+    const handleTouchStart = e => { touchStartY.current = e.touches[0].clientY; };
+    const handleTouchMove = e => {
+        touchEndY.current = e.touches[0].clientY;
+
+        const target = e.target;
+        const scrollable = target.closest('.modal-inner-scrollable');
+
+        if (!scrollable) {
+            // если свайп не внутри scrollable области → блокируем scroll страницы
+            e.preventDefault();
+        }
     };
 
     const handleTouchEnd = () => {
         const diffY = touchStartY.current - touchEndY.current;
+        if (Math.abs(diffY) < 30) return;                        // игнорируем «шум»
+        if (diffY > 50 && !isExpanded) { setIsExpanded(true); onExpandChange(true); }
+        if (diffY < -100 && isExpanded) { setIsExpanded(false); onExpandChange(false); }
+    };
 
-        if (Math.abs(diffY) < 30) return;
-
-        if (diffY > 50 && !isExpanded) {
-            setIsExpanded(true);
-            onExpandChange(true);
-        } else if (diffY < -100 && isExpanded) {
+    /* ────────── Закрытие панели извне ────────── */
+    const collapsePanel = () => {
+        if (isExpanded) {
             setIsExpanded(false);
             onExpandChange(false);
         }
     };
-    console.log(project.participants);
 
+    /* ▼▼▼  ВОТ ЗДЕСЬ  ▼▼▼ — эффект-очистка  */
+    useEffect(() => {
+        return () => {
+            // когда ScrollToTop размонтируется (уход со страницы / смена проекта)
+            onExpandChange(false);   // гарантируем, что меню снова видно
+        };
+    }, []);
+    /* ▲▲▲ конец useEffect ▲▲▲ */
+
+    /* ────────── HELPERS ────────── */
+    const toggleField = key =>
+        setExpanded(prev => ({ ...prev, [key]: !prev[key] }));
+
+    const truncate = (text, key, limit = 100) => {
+        if (!text || text.length <= limit) return text;
+        return (
+            <>
+                {expandedFields[key] ? text : `${text.slice(0, limit)}...`}
+                <button
+                    style={{ marginLeft: 8, cursor: 'pointer', background: 'none', border: 'none', color: 'blue' }}
+                    onClick={() => toggleField(key)}
+                >
+                    {expandedFields[key] ? 'Скрыть' : 'Показать полностью'}
+                </button>
+            </>
+        );
+    };
+
+    const urlify = str =>
+        str ? str.replace(/(https?:\/\/[^\s]+)/g, url =>
+            `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`) : '';
+
+    /* ────────── STYLES ────────── */
+    // const detailsStyle = {
+    //     marginTop: 10, padding: 8, backgroundColor: '#f0f0f0',
+    //     borderRadius: 4, wordBreak: 'break-word', whiteSpace: 'pre-wrap'
+    // };
+
+
+    /* ────────── RENDER ────────── */
     return (
         <div
             ref={panelRef}
             className={`info-slide-panel ${isExpanded ? 'expanded' : 'collapsed'}`}
         >
-            {/* 👉 swipe-header — только зона для свайпа */}
+            {/* ▸ Зона свайпа */}
             <div
                 className="swipe-header"
                 onTouchStart={handleTouchStart}
@@ -48,56 +121,73 @@ const ScrollToTop = ({ project, onExpandChange }) => {
                 <div className="drag-bar" />
 
                 {isExpanded ? (
-                    <div className="post-content-horizontal">
-                        <h1>{project.name}</h1>
-                        <TagsPost tags={project.tags?.map(t => t.tagName)} />
-                    </div>
+                    <h1 className="post-title">{project.name}</h1>
                 ) : (
-                    <div className="description-text">{project?.description}</div>
+                    <div
+                        className="description-text"
+                        dangerouslySetInnerHTML={{ __html: urlify(project?.description) }}
+                    />
                 )}
             </div>
 
-            {/* Контент при открытии */}
+            {/* ── Контент модалки ── */}
             {isExpanded && (
                 <div className="content-modal">
                     <div className="modal-inner-scrollable">
+
+                        {/* Теги */}
+                        {!!project.tags?.length && (
+                            <div className="section">
+                                <TagsPost tags={project.tags.map(t => t.tagName)} />
+                            </div>
+                        )}
+
+                        {/* Участники */}
                         <div className="section">
                             <h3>Участники</h3>
-                            {project.participants?.length > 0 ? (
+                            {project.participants?.length ? (
                                 <div className="participants-grid">
                                     {project.participants.map((p, idx) => (
                                         <ParticipantCard
-                                            key={`participant-${p.id ?? ''}-${p.telegramId ?? ''}-${idx}`}
+                                            key={`participant-${p.userId ?? p.id ?? p.telegramId}-${idx}`}
+                                            userId={p.userId ?? p.id ?? p.telegramId}
                                             name={p.name}
-                                            avatarUrl={p.photo || 'foto/foto-profile.png'}
+                                            avatarUrl={p.photo}
+                                            onClickBeforeNavigate={collapsePanel}  // ← передаём
                                         />
                                     ))}
                                 </div>
-                            ) : (
-                                <p>Участников нет</p>
-                            )}
+                            ) : <p>Участников нет</p>}
+                        </div>
+                        <div className="section">
+                            <h3 className="project-stage">
+                                Стадия проекта:{project.stage}
+                            </h3>
                         </div>
 
+                        {/* Подробное описание */}
                         <div className="section">
                             <h3>Подробное описание</h3>
-                            <p>{project?.description}</p>
+                            <div
+                                // style={detailsStyle}
+                                dangerouslySetInnerHTML={{ __html: urlify(project?.description) }}
+                            />
                         </div>
 
+                        {/* Вакансии */}
                         <div className="section">
                             <h3>Вакансии</h3>
-                            {project.vacancies?.length > 0 ? (
-                                project.vacancies.map((vac, idx) => (
+                            {project.vacancies?.length ? (
+                                project.vacancies.map((vac, i) => (
                                     <JobButton
-                                        key={idx}
+                                        key={i}
                                         title={vac.title}
                                         subtitle={vac.level || 'Уровень не указан'}
                                         vacancy={vac}
                                         projectId={project.id}
                                     />
                                 ))
-                            ) : (
-                                <p>Нет вакансий</p>
-                            )}
+                            ) : <p>Нет вакансий</p>}
                         </div>
                     </div>
                 </div>

@@ -18,13 +18,18 @@ const ProjectApplications = () => {
             try {
                 const proj = await ProfileService.getProjectById(projectId);
                 const apps = await ProfileService.getApplicationsForProject(projectId);
-                console.log(apps);
 
                 setProject(proj);
 
-                // Группируем по вакансиям
+                // ✅ Фильтруем только Pending
+                const pendingApps = apps.filter(app => {
+                    const status = app.status ?? app.applicationStatus ?? 0;
+                    return status === 0 || status === 'Pending';
+                });
+
+                // ✅ Группируем по вакансиям
                 const grouped = {};
-                for (const app of apps) {
+                for (const app of pendingApps) {
                     if (!grouped[app.vacancyTitle]) {
                         grouped[app.vacancyTitle] = [];
                     }
@@ -43,18 +48,20 @@ const ProjectApplications = () => {
         fetchData();
     }, [projectId]);
 
+
     if (loading) return <p>Загрузка...</p>;
     if (error) return <p className="error">{error}</p>;
 
     return (
         <div className="project-applications">
             <div className="job-header">
-                <button className="back-button" onClick={() => navigate(-1)}>←</button>
+                <button className="back-button" onClick={() => navigate(-1)} style={{ margin: 0 }}>←</button>
                 <div className="job-title">Отклики на проект</div>
             </div>
 
+
             <div className="project-summary">
-                <MiniProjectCard project={project} />
+                <MiniProjectCard project={project} showDeleteButton={false} />
             </div>
 
             {Object.keys(applicationsByVacancy).length === 0 ? (
